@@ -28,7 +28,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
 
       - name: Install Capacitor dependencies
         run: npm install
@@ -40,11 +39,11 @@ jobs:
           cp -R assets www/assets
           cp app-assets/app-icon.png assets/icon.png
 
-      - name: Generate Android launcher icons
-        run: npx capacitor-assets generate --android
-
       - name: Create native Android project
         run: npx cap add android
+
+      - name: Generate Android launcher icons
+        run: npx capacitor-assets generate --android
 
       - name: Synchronize web app with Android
         run: npx cap sync android
