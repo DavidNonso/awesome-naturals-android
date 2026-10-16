@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Awesome Naturals - E-Shopping Platform</title>
+    <link rel="icon" type="image/png" href="assets/e3141a31-a0bf-457c-be0d-9f4fcc8c28c1_removalai_preview.png">
+<script src="https://kit.fontawesome.com/ec00aeca70.js" crossorigin="anonymous"></script>
+    
+    <!-- Google Fonts -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Alan+Sans:wght@300..900&display=swap');
+    </style>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Firebase SDKs - COMPAT VERSION -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Offline Screen -->
+    <div class="offline-screen hidden" id="offline-screen">
+        <div class="offline-inner">
+            <div class="offline-icon-wrap">
+                <i data-lucide="wifi-off"></i>
+            </div>
+            <h2 class="offline-title">Oops! You're offline</h2>
+            <p class="offline-message">It seems you are offline. Reconnect your Wi‑Fi or switch on your Mobile Data to continue with Awesome Naturals.</p>
+            <button class="offline-retry-btn" onclick="offlineRetry()">
+                <i data-lucide="refresh-cw"></i>
+                Try Again
+            </button>
+        </div>
+    </div>
+
+    <!-- Unstable Connection Banner -->
+    <div class="unstable-banner hidden" id="unstable-banner">
+        <i data-lucide="wifi" style="width:15px;height:15px;flex-shrink:0;"></i>
+        <span>Unstable connection: try a new location</span>
+        <button class="unstable-dismiss" onclick="dismissUnstableBanner()">
+            <i data-lucide="x" style="width:13px;height:13px;"></i>
+        </button>
+    </div>
+
+    <!-- Signup Success Screen -->
+    <div class="signup-success-overlay hidden" id="signup-success-overlay">
+        <div class="success-inner">
+            <div class="success-check-icon">
+                <i data-lucide="check-circle-2"></i>
+            </div>
+            <p class="success-secured-text">All your information has been collected, stored and secured.</p>
+            <br>
+            <h2 class="success-welcome-text">Welcome to Awesome Naturals</h2>
+        </div>
+    </div>
+
+    <!-- Account Picker Screen -->
+    <div class="account-picker-screen hidden" id="account-picker-screen">
+        <div class="account-picker-container">
+            <div class="picker-logo">
+                <img src="assets/e3141a31-a0bf-457c-be0d-9f4fcc8c28c1_removalai_preview.png" alt="Awesome Naturals">
+                <h1>Awesome Naturals</h1>
+                <p>Choose an account to continue</p>
+            </div>
+            <div class="picker-accounts" id="picker-accounts">
+                <!-- Rendered by JS -->
+            </div>
+            <button class="picker-add-btn" onclick="pickerUseAnotherAccount()">
+                <i data-lucide="plus-circle"></i>
+                Use another account
+            </button>
+        </div>
+    </div>
+
+        <!-- Auth Screen -->
+    <div class="auth-screen" id="auth-screen">
+        <div class="auth-container">
+
+            <div class="auth-logo">
+                <img src="assets/e3141a31-a0bf-457c-be0d-9f4fcc8c28c1_removalai_preview.png" alt="Awesome Naturals">
+                <h1>Awesome Naturals</h1>
+                <p>Premium products for healthy living</p>
+            </div>
+
+            <div class="auth-tabs">
+                <button class="auth-tab" onclick="switchAuthTab('login')">Login</button>
+                <button class="auth-tab active" onclick="switchAuthTab('signup')">Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form class="auth-form" id="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label class="form-label" for="login-email">Email Address</label>
+                    <input type="email" id="login-email" class="form-input" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="login-password">Password</label>
+                    <input type="password" id="login-password" class="form-input" placeholder="Enter your password" required>
+                </div>
+                <div class="forgot-password">
+                    <a href="#" onclick="resetPassword(); return false;">Forgot Password?</a>
+                </div>
+                <button type="submit" class="auth-submit-btn">Login</button>
+            </form>
+
+            <!-- Signup Form - Step Based -->
+            <form class="auth-form active" id="signup-form" onsubmit="handleSignupStep(event)">
+
+                <!-- Progress Tracker -->
+                <div class="signup-progress">
+                    <div class="progress-dots">
+                        <span class="progress-dot active"></span>
+                        <span class="progress-dot"></span>
+                        <span class="progress-dot"></span>
+                        <span class="progress-dot"></span>
+                    </div>
+                    <p class="progress-label" id="signup-progress-label">Step 1 of 4</p>
+                </div>
+
+                <!-- Step 1: Name -->
+                <div class="signup-step active" id="signup-step-1">
+                    <h3 class="step-title">What's your name?</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="signup-name">Full Name</label>
+                        <input type="text" id="signup-name" class="form-input" placeholder="Enter your full name">
+                    </div>
+                </div>
+
+                <!-- Step 2: Email -->
+                <div class="signup-step" id="signup-step-2">
+                    <h3 class="step-title">Your email address</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="signup-email">Email Address</label>
+                        <input type="email" id="signup-email" class="form-input" placeholder="Enter your email">
+                    </div>
+                </div>
+
+                <!-- Step 3: Password -->
+                <div class="signup-step" id="signup-step-3">
+                    <h3 class="step-title">Create a password</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="signup-password">Password</label>
+                        <input type="password" id="signup-password" class="form-input" placeholder="At least 6 characters">
+                    </div>
+                </div>
+
+                <!-- Step 4: Confirm -->
+                <div class="signup-step" id="signup-step-4">
+                    <h3 class="step-title">Confirm your password</h3>
+                    <div class="form-group">
+                        <label class="form-label" for="signup-confirm">Confirm Password</label>
+                        <input type="password" id="signup-confirm" class="form-input" placeholder="Re-enter your password">
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <div class="step-nav">
+                    <button type="button" class="step-back-btn hidden" id="signup-back-btn" onclick="signupGoBack()">← Back</button>
+                    <button type="submit" class="auth-submit-btn step-next-btn" id="signup-next-btn">Continue →</button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    
+    <!-- ═══════════════ ONBOARDING SCREEN ═══════════════ -->
+    <div id="onboarding-screen" class="onboarding-screen hidden">
+
+        <!-- Progress dots -->
+        <div class="ob-dots">
+            <span class="ob-dot active" data-slide="0"></span>
+            <span class="ob-dot" data-slide="1"></span>
+            <span class="ob-dot" data-slide="2"></span>
+        </div>
+
+        <!-- Skip button (slides 1 & 2 only) -->
+        <button class="ob-skip" id="ob-skip" onclick="skipOnboarding()">Skip</button>
+
+        <!-- Slides wrapper -->
+        <div class="ob-slides" id="ob-slides">
+
+            <!-- ── Slide 1 ── -->
+            <div class="ob-slide" data-index="0">
+                <div class="ob-img-wrap">
+                    <img src="https://images.unsplash.com/photo-1529543544282-ea669407fca3?w=900&q=85&auto=format&fit=crop" alt="Friends sharing a healthy meal" class="ob-bg-img">
+                    <div class="ob-img-gradient"></div>
+                </div>
+                <div class="ob-content">
+                    <div class="ob-badge">🌿 Welcome</div>
+                    <h2 class="ob-title">Good Food,<br>Better Moments</h2>
+                    <p class="ob-desc">Join thousands of people who have transformed their health by choosing nature's finest foods and drinks every day.</p>
+                    <button class="ob-btn" onclick="nextSlide()">Continue</button>
+                </div>
+            </div>
+
+            <!-- ── Slide 2 ── -->
+            <div class="ob-slide" data-index="1">
+                <div class="ob-img-wrap">
+                    <img src="https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&q=85&auto=format&fit=crop" alt="Vibrant healthy food spread" class="ob-bg-img">
+                    <div class="ob-img-gradient"></div>
+                </div>
+                <div class="ob-content">
+                    <div class="ob-badge">🛒 Shop Smart</div>
+                    <h2 class="ob-title">Nature's Finest,<br>At Your Fingertips</h2>
+                    <p class="ob-desc">Premium teas, superfoods, spices and herbal products — carefully sourced and delivered straight to your door.</p>
+                    <button class="ob-btn" onclick="nextSlide()">Continue</button>
+                </div>
+            </div>
+
+            <!-- ── Slide 3 ── -->
+            <div class="ob-slide" data-index="2">
+                <div class="ob-img-wrap">
+                    <img src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=900&q=85&auto=format&fit=crop" alt="Healthy breakfast and wellness" class="ob-bg-img">
+                    <div class="ob-img-gradient"></div>
+                </div>
+                <div class="ob-content">
+                    <div class="ob-badge">✨ Your Journey</div>
+                    <h2 class="ob-title">Your Wellness<br>Journey Starts Now</h2>
+                    <p class="ob-desc">Awesome Naturals is your trusted partner for premium natural products. Live healthier, feel stronger, glow brighter.</p>
+                    <button class="ob-btn ob-btn-final" onclick="finishOnboarding()">Let's Go 🚀</button>
+                </div>
+            </div>
+
+        </div><!-- /ob-slides -->
+    </div>
+    <!-- ═══════════════ END ONBOARDING ═══════════════ -->
+
+    <div id="site">
+<header>
+    <div class="header-container">
+        <h1 class="logo">Awesome Naturals</h1>
+        <div class="header-buttons">
+            <!-- Currency Selector -->
+            <div class="currency-selector">
+                <button class="currency-btn" onclick="toggleCurrencyDropdown()">
+                    <span id="selected-currency-flag" style="font-size:18px;">🇳🇬</span>
+                    <span id="selected-currency-code" style="display:none;">NGN</span>
+                    <i data-lucide="chevron-down" style="width: 16px; height: 16px;"></i>
+                </button>
+                <div class="currency-dropdown" id="currency-dropdown">
+                    <div class="currency-option active" onclick="changeCurrency('NGN', '🇳🇬', 'Nigerian Naira')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇳🇬</span>
+                            <span class="currency-code">NGN</span>
+                            <span class="currency-name">Naira</span>
+                        </div>
+                    </div>
+                    <div class="currency-option" onclick="changeCurrency('USD', '🇺🇸', 'US Dollar')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇺🇸</span>
+                            <span class="currency-code">USD</span>
+                            <span class="currency-name">Dollar</span>
+                        </div>
+                    </div>
+                    <div class="currency-option" onclick="changeCurrency('EUR', '🇪🇺', 'Euro')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇪🇺</span>
+                            <span class="currency-code">EUR</span>
+                            <span class="currency-name">Euro</span>
+                        </div>
+                    </div>
+                    <div class="currency-option" onclick="changeCurrency('GBP', '🇬🇧', 'British Pound')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇬🇧</span>
+                            <span class="currency-code">GBP</span>
+                            <span class="currency-name">Pound</span>
+                        </div>
+                    </div>
+                    <div class="currency-option" onclick="changeCurrency('CAD', '🇨🇦', 'Canadian Dollar')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇨🇦</span>
+                            <span class="currency-code">CAD</span>
+                            <span class="currency-name">CAD</span>
+                        </div>
+                    </div>
+                    <div class="currency-option" onclick="changeCurrency('AUD', '🇦🇺', 'Australian Dollar')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇦🇺</span>
+                            <span class="currency-code">AUD</span>
+                            <span class="currency-name">AUD</span>
+                        </div>
+                    </div>
+                    <div class="currency-option" onclick="changeCurrency('CNY', '🇨🇳', 'Chinese Yuan')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇨🇳</span>
+                            <span class="currency-code">CNY</span>
+                            <span class="currency-name">Yuan</span>
+                        </div>
+                    </div>
+                    <div class="currency-option" onclick="changeCurrency('INR', '🇮🇳', 'Indian Rupee')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇮🇳</span>
+                            <span class="currency-code">INR</span>
+                            <span class="currency-name">Rupee</span>
+                        </div>
+                    </div>
+                    <div class="currency-option" onclick="changeCurrency('JPY', '🇯🇵', 'Japanese Yen')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇯🇵</span>
+                            <span class="currency-code">JPY</span>
+                            <span class="currency-name">Yen</span>
+                        </div>
+                    </div>
+                    <div class="currency-option" onclick="changeCurrency('ZAR', '🇿🇦', 'South African Rand')">
+                        <div class="currency-info">
+                            <span class="currency-flag">🇿🇦</span>
+                            <span class="currency-code">ZAR</span>
+                            <span class="currency-name">Rand</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="icon-button" onclick="openSearchPage()">
+                <i data-lucide="search"></i>
+            </button>
+            <button class="avatar-btn" id="header-avatar-btn" onclick="toggleAccountPanel()">
+                <span id="header-avatar-initials">?</span>
+                <img id="header-avatar-img" src="" alt="" style="display:none; width:100%; height:100%; border-radius:50%; object-fit:cover; position:absolute; top:0; left:0;">
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay hidden" id="sidebar-overlay" onclick="closeSidebar()"></div>
+<!-- Sidebar -->
+<div class="sidebar hidden" id="sidebar">
+    <div class="sidebar-inner">
+        <!-- Close button -->
+        <button class="sidebar-close-btn" onclick="closeSidebar()">
+            <i data-lucide="x"></i>
+        </button>
+
+        <!-- Profile Section -->
+        <div class="sidebar-profile">
+            <div class="sidebar-avatar" id="sidebar-avatar">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="sb-default-avatar">
+                    <circle cx="12" cy="12" r="12" fill="#d1d5db"/>
+                    <circle cx="12" cy="9" r="4" fill="#9ca3af"/>
+                    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" fill="#9ca3af"/>
+                </svg>
+            </div>
+            <div class="sidebar-user-name" id="sidebar-user-name">Guest</div>
+            <div class="sidebar-user-email" id="sidebar-user-email">Not signed in</div>
+        </div>
+
+        <!-- Accordions -->
+        <div class="sidebar-accordions">
+
+            <!-- ACCOUNT -->
+            <div class="sb-accordion" id="acc-account">
+                <button class="sb-accordion-header" onclick="toggleAccordion('account')">
+                    <div class="sb-acc-left">
+                        <i data-lucide="user"></i>
+                        <span>Account</span>
+                    </div>
+                    <i data-lucide="chevron-down" class="sb-chevron" id="chevron-account"></i>
+                </button>
+                <div class="sb-accordion-body hidden" id="body-account">
+                    <div class="sb-item" onclick="sbEditName()">
+                        <i data-lucide="pencil"></i>
+                        <span>Edit Name</span>
+                    </div>
+                    <div class="sb-item" onclick="sbChangePhoto()">
+                        <i data-lucide="camera"></i>
+                        <span>Change Profile Picture</span>
+                    </div>
+                    <div class="sb-item" onclick="sbEditLocation()">
+                        <i data-lucide="map-pin"></i>
+                        <span>Edit Location</span>
+                    </div>
+                    <!-- Inline edit forms rendered here -->
+                    <div id="sb-account-form"></div>
+                </div>
+            </div>
+
+            <!-- SETTINGS -->
+            <div class="sb-accordion" id="acc-settings">
+                <button class="sb-accordion-header" onclick="toggleAccordion('settings')">
+                    <div class="sb-acc-left">
+                        <i data-lucide="settings"></i>
+                        <span>Settings</span>
+                    </div>
+                    <i data-lucide="chevron-down" class="sb-chevron" id="chevron-settings"></i>
+                </button>
+                <div class="sb-accordion-body hidden" id="body-settings">
+
+                    <!-- Theme sub-accordion -->
+                    <div class="sb-sub-accordion">
+                        <button class="sb-sub-header" onclick="toggleSubAccordion('theme')">
+                            <i data-lucide="sun"></i>
+                            <span>Light / Dark Mode</span>
+                            <i data-lucide="chevron-down" class="sb-chevron" id="chevron-theme"></i>
+                        </button>
+                        <div class="sb-sub-body hidden" id="subbody-theme">
+                            <div class="sb-theme-row">
+                                <span>Light</span>
+                                <label class="sb-toggle">
+                                    <input type="checkbox" id="toggle-light" onchange="setTheme('light')">
+                                    <span class="sb-toggle-slider"></span>
+                                </label>
+                            </div>
+                            <div class="sb-theme-row">
+                                <span>Dark</span>
+                                <label class="sb-toggle">
+                                    <input type="checkbox" id="toggle-dark" onchange="setTheme('dark')">
+                                    <span class="sb-toggle-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Currency sub-accordion -->
+                    <div class="sb-sub-accordion">
+                        <button class="sb-sub-header" onclick="toggleSubAccordion('currency')">
+                            <i data-lucide="coins"></i>
+                            <span>Change Currency</span>
+                            <i data-lucide="chevron-down" class="sb-chevron" id="chevron-currency"></i>
+                        </button>
+                        <div class="sb-sub-body hidden" id="subbody-currency">
+                            <div id="sb-currency-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Data Saver -->
+                    <div class="sb-data-saver-row">
+                        <div class="sb-acc-left">
+                            <i data-lucide="wifi-off"></i>
+                            <span>Data Saver Mode</span>
+                        </div>
+                        <label class="sb-toggle">
+                            <input type="checkbox" id="toggle-datasaver" onchange="toggleDataSaver()">
+                            <span class="sb-toggle-slider"></span>
+                        </label>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ABOUT -->
+            <div class="sb-accordion" id="acc-about">
+                <button class="sb-accordion-header" onclick="toggleAccordion('about')">
+                    <div class="sb-acc-left">
+                        <i data-lucide="info"></i>
+                        <span>About</span>
+                    </div>
+                    <i data-lucide="chevron-down" class="sb-chevron" id="chevron-about"></i>
+                </button>
+                <div class="sb-accordion-body hidden" id="body-about">
+                    <div class="sb-about-content">
+                        <div class="sb-about-brand">🌿 Awesome Naturals</div>
+                        <p>Awesome Naturals is a premium natural products brand bringing the finest herbs, spices, teas, and superfoods to your doorstep. We believe in the power of nature to nourish and heal.</p>
+                        <div class="sb-about-divider"></div>
+                        <div class="sb-about-brand">⚡ CHIDA Communications</div>
+                        <p>Awesome Naturals is proudly developed and managed by CHIDA Communications — a digital solutions brand building impactful products for everyday people across Africa and beyond.</p>
+                        <p class="sb-about-copy">© 2026 Awesome Naturals™ · CHIDA Communications</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Sidebar footer -->
+        <div class="sidebar-footer" id="sidebar-footer">
+            <button class="sb-login-btn" onclick="closeSidebar(); showAuthScreen()" id="sb-auth-btn">Login / Sign Up</button>
+        </div>
+    </div>
+    <!-- hidden file input for profile photo -->
+    <input type="file" id="sb-photo-input" accept="image/*" style="display:none;" onchange="sbHandlePhotoUpload(event)">
+</div>
+
+        <!-- Home Page -->
+        <div class="page active" id="home-page">
+<!-- Category Filter -->
+<div class="category-bar">
+    <div class="category-container">
+        <div class="category-buttons" id="category-buttons"></div>
+    </div>
+</div>
+
+            <!-- Products Grid -->
+            <main>
+                <div class="products-grid" id="products-grid"></div>
+            </main>
+        </div>
+
+        <!-- Cart Page -->
+        <div class="page" id="cart-page">
+            <div class="cart-page">
+                <div class="cart-top-bar">
+                    <button class="cart-back-btn" onclick="switchPage('home')">
+                        <i data-lucide="arrow-left"></i>
+                    </button>
+                    <h1 class="cart-page-header">Shopping Cart</h1>
+                </div>
+                <div id="cart-items-container"></div>
+            </div>
+        </div>
+
+        <!-- Account Page -->
+        <div class="page" id="account-page">
+            <div class="account-page">
+                <div id="account-content"></div>
+            </div>
+        </div>
+        
+        <!-- Search Results Page -->
+<div class="page" id="search-page">
+    <div class="search-results-page">
+        <div class="search-header">
+            <button class="back-btn" onclick="closeSearchPage()">
+                <i data-lucide="arrow-left"></i>
+            </button>
+            <div class="search-header-input-container">
+                <input 
+                    type="text" 
+                    id="search-page-input" 
+                    class="search-header-input" 
+                    placeholder="Search products..."
+                    onkeyup="handleSearchPageInput()"
+                >
+                <i data-lucide="search" class="search-header-icon"></i>
+            </div>
+        </div>
+        
+        <div class="search-results-container" id="search-results-container">
+            <!-- Search results will be rendered here -->
+        </div>
+    </div>
+</div>
+
+        <!-- Floating Cart Button -->
+        <button class="floating-cart-btn" id="floating-cart-btn" onclick="switchPage('cart')">
+            <i data-lucide="shopping-cart"></i>
+            <span class="floating-cart-badge hidden" id="floating-cart-badge">0</span>
+        </button>
+
+        <!-- Product Details Modal -->
+        <div class="modal-overlay hidden" id="product-details-modal" onclick="if(event.target.id === 'product-details-modal') closeProductDetails()">
+            <div class="product-details-modal" onclick="event.stopPropagation()">
+                <div class="product-details-container">
+                    <button class="close-btn-details" onclick="closeProductDetails()">
+                        <i data-lucide="x"></i>
+                    </button>
+                    <div id="product-details-content"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Detail Page -->
+        <div class="product-detail-page" id="product-detail-page">
+            <div class="detail-header">
+                <button class="back-btn" onclick="closeDetailPage()">
+                    <i data-lucide="arrow-left"></i>
+                </button>
+                <h2 class="detail-header-title">Product Details</h2>
+            </div>
+            <div class="detail-content" id="detail-content"></div>
+        </div>
+        <!-- Bulk Purchase Modal -->
+        <div class="modal-overlay hidden" id="bulk-modal" onclick="if(event.target.id==='bulk-modal') closeBulkModal()">
+            <div class="bulk-modal-inner" onclick="event.stopPropagation()">
+                <button class="close-btn-details" onclick="closeBulkModal()">
+                    <i data-lucide="x"></i>
+                </button>
+                <div id="bulk-modal-content"></div>
+            </div>
+        </div>
+
+        <!-- Edit Profile Modal -->
+<div class="modal-overlay hidden" id="edit-profile-modal" onclick="if(event.target.id === 'edit-profile-modal') closeEditProfile()">
+    <div class="product-details-modal" onclick="event.stopPropagation()">
+        <div class="product-details-container">
+            <button class="close-btn-details" onclick="closeEditProfile()">
+                <i data-lucide="x"></i>
+            </button>
+            <div id="edit-profile-content"></div>
+        </div>
+    </div>
+</div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
