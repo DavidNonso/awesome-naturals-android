@@ -1,0 +1,8 @@
+{
+  "appId": "com.chida.awesomenaturals",
+  "appName": "Awesome Naturals",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
